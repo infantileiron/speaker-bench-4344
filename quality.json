@@ -154,6 +154,26 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "重试或补打把同一位来宾重复计入班次扑空比例",
+      "test": "tests/test_reception.py::ReceptionShiftTests.test_empty_result_rate_is_not_inflated_by_retries"
+    },
+    {
+      "risk": "把无取号旧回条硬算成一位或两位来宾，掩盖真实的扑空区间",
+      "test": "tests/test_reception.py::ReceptionShiftTests.test_ambiguous_shift_reports_bounds_and_a_reasoned_post"
+    },
+    {
+      "risk": "两台同号被合并成一位来宾",
+      "test": "tests/test_reception.py::ReceptionShiftTests.test_same_ticket_at_two_desks_is_two_guests"
+    },
+    {
+      "risk": "重开同一班次悄悄换成另一版名册",
+      "test": "tests/test_reception.py::ReceptionShiftTests.test_shift_pins_one_roster_release"
+    },
+    {
+      "risk": "并发读岗卡时补打回条让读数抖动",
+      "test": "tests/test_reception.py::ReceptionShiftTests.test_card_is_consistent_under_concurrent_reads_and_reprints"
     }
   ]
 }

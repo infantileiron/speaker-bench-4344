@@ -48,6 +48,8 @@ def dispatch_get(service, actor, path, query):
         return service.profile()
     if path == "/v1/releases":
         return service.info(actor)
+    if path == "/v1/shift":
+        return service.shift_card(actor, {"shift": query.get("shift")})
     if path == "/v1/deltas":
         return service.deltas(actor, query_integer(query, "after", 0),
                               query_integer(query, "ceiling", optional=True), query_integer(query, "limit", 25))
@@ -65,6 +67,14 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/shift":
+        return service.open_shift(actor, payload)
+    if path == "/v1/shift/lookup":
+        return service.reception_lookup(actor, payload)
+    if path == "/v1/shift/receipt":
+        return service.reception_receipt(actor, payload)
+    if path == "/v1/shift/reprint":
+        return service.reception_reprint(actor, payload)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

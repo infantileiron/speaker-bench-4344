@@ -19,6 +19,18 @@
 | POST | /v1/operate | command、payload、expected_generation |
 | GET | /v1/audit | after |
 | GET | /v1/measurements | generation |
+| POST | /v1/shift | shift、可选 threshold_bp（默认 4500）、preference（entrance/inquiry）、legacy_desks |
+| GET | /v1/shift?shift=… | 班次岗卡：新台来客人数、全班扑空比例区间和机动岗位 |
+| POST | /v1/shift/lookup | shift、desk、ticket、query；同台带原号重查返回首次回条 |
+| POST | /v1/shift/receipt | shift、desk、ticket 或 receipt、found、items、query；导入离线回条 |
+| POST | /v1/shift/reprint | shift、receipt；补打回条，不改变任何读数 |
+
+班次在开门前用 roster 的一个发布代次固定名册；重开同一班次须给出相同代次、校验和与门槛，否则 409。
+岗卡里的“新台来客”是新台发出的取号数，同号在不同台各算一位，重试与补打都不新增来宾。
+旧台没有取号的回条无法确定归属，因此“全班扑空比例”给出最低与最高两个百分数；只有两端相同才是确切值。
+门槛落在区间内时，`assignment.rule` 为 interval_straddles_threshold，
+记录 `favored`、`deferred` 和 `deferral_minutes`（30）说明这次派人照顾了哪一边、让哪一边等待。
+人数确定时按实际比例派人，`rule` 为 exact_ratio。
 
 变更请求需指定 Idempotency-Key。同账号使用相同键重放内容会读回原结果。换内容须换键。
 输入错误、未授权、版本冲突分别返回 400、401/403、409。错误响应带 error 和 message。

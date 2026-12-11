@@ -3,7 +3,12 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from app.errors import Unavailable
-from app.schema import SCHEMA, VERSION
+from app.schema import MIGRATIONS, SCHEMA, VERSION
+
+# Reception tables are created alongside the base schema.  A stored database is
+# upgraded through MIGRATIONS, one version at a time, so a fresh database runs
+# the same migrations in order to end up with an identical shape.
+FRESH = (SCHEMA,) + tuple(MIGRATIONS[version] for version in sorted(MIGRATIONS))
 
 
 class Store:
@@ -23,10 +28,17 @@ class Store:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > VERSION:
                 raise Unavailable("Database was written by a newer version")
-            if version != VERSION:
-                for statement in SCHEMA.split(";"):
-                    if statement.strip():
-                        db.execute(statement)
+            if version == 0:
+                for script in FRESH:
+                    for statement in script.split(";"):
+                        if statement.strip():
+                            db.execute(statement)
+                db.execute(f"PRAGMA user_version={VERSION}")
+            elif version != VERSION:
+                for step in range(version + 1, VERSION + 1):
+                    for statement in MIGRATIONS[step].split(";"):
+                        if statement.strip():
+                            db.execute(statement)
                 db.execute(f"PRAGMA user_version={VERSION}")
 
     @contextmanager

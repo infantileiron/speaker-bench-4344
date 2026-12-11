@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -80,3 +80,42 @@ CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
 """
+
+# Reception desks keep their own receipt log: a search exposure is a guest
+# result, while a receipt is one desk's printed answer for one guest.  The
+# ticket printed by a desk identifies the guest at that desk, so retries and
+# reprints never create a second receipt.
+RECEPTION = """
+CREATE TABLE IF NOT EXISTS reception_shifts (
+    shift TEXT PRIMARY KEY,
+    roster_generation INTEGER NOT NULL,
+    roster_revision INTEGER NOT NULL,
+    roster_checksum TEXT NOT NULL,
+    threshold_bp INTEGER NOT NULL CHECK(threshold_bp BETWEEN 0 AND 10000),
+    preference TEXT NOT NULL CHECK(preference IN ('entrance','inquiry')),
+    legacy_desks TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS reception_receipts (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    id TEXT NOT NULL UNIQUE,
+    shift TEXT NOT NULL REFERENCES reception_shifts(shift),
+    desk TEXT NOT NULL,
+    ticket TEXT,
+    legacy INTEGER NOT NULL CHECK(legacy IN (0,1)),
+    found INTEGER NOT NULL CHECK(found IN (0,1)),
+    items TEXT NOT NULL,
+    query_digest TEXT NOT NULL,
+    reprints INTEGER NOT NULL DEFAULT 0 CHECK(reprints >= 0),
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX IF NOT EXISTS reception_ticket
+    ON reception_receipts(shift, desk, ticket) WHERE ticket IS NOT NULL;
+CREATE INDEX IF NOT EXISTS reception_shift_seq ON reception_receipts(shift, seq);
+"""
+
+# A stored database is upgraded one version at a time.  Version 0 is a brand
+# new database, created from SCHEMA followed by the latest migration.
+MIGRATIONS = {
+    2: RECEPTION,
+}

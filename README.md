@@ -18,11 +18,26 @@ python3 -m app --actor demo-viewer --role viewer search examples/dirty-query.jso
 python3 -m app operate examples/operation.json --key sample-operation
 python3 -m app --actor demo-viewer --role viewer search examples/after-query.json
 python3 -m app deltas --limit 4
+python3 -m app open-shift examples/shift.json --key noon-shift
+python3 -m app reception-lookup examples/lookup.json
+python3 -m app shift --shift noon
 python3 -m unittest
 ```
 
 正常样例首条结果为 `SP-01`。异常样例命令报告结构化输入错误。
 可在已配置 pytest 的测试环境中运行 `pytest -q`。
+
+## 接待班次
+
+开场前接待领班用班次岗卡定机动岗位。班次在开门前固定一版名册的发布代次，同班次的所有查询都读这版名册。
+
+- 新台查人会带上本台取号；带原号重试返回首次的回条号，不新增来宾，进程重启后仍能领回。
+- 两台各自发出的同号算两位来宾；两位来宾问了完全相同的事也各算一位。
+- 补打回条只增加回条上的补打次数，不改变岗卡上的人数与比例。
+- “新台来客”是新台已发取号的确切人数。
+- 旧台留下的无取号回条无法判断是同一位还是几位来宾，因此“全班扑空比例”给出最低与最高百分数；只有两端相同时才是确切值。
+- 门槛落在区间内时，岗卡用 `assignment` 记录这次派人照顾哪一边、让另一边等 30 分钟，以及这样定的依据。
+- 人数确切时按实际比例派人：达到 45% 去问询处，低于 45% 留在入口。
 
 ## 业务流程
 
@@ -66,6 +81,7 @@ app/                  Python 应用入口、命令和 HTTP 服务
   mutations.py        在同一事务内执行领域操作和重新发布
   feedback.py        曝光与反馈登记
   journal.py         幂等回执和审计事件
+  reception.py       接待班次回条、扑空比例区间与机动岗位
   domain/            本业务查询、写入规则与演示数据
     contracts.py    项目约定、演示数据和可用操作
     engine.py       在线检索、推荐或答案选择

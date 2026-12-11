@@ -22,10 +22,17 @@ def parser():
     search.add_argument("--observe", action="store_true")
     preview = commands.add_parser("preview", help="Preview a staged policy on a draft snapshot")
     preview.add_argument("input")
-    for name in ("ingest", "stage", "publish", "rollback", "operate"):
+    for name in ("ingest", "stage", "publish", "rollback", "operate", "open-shift"):
         edit = commands.add_parser(name, help="Apply a versioned JSON change")
         edit.add_argument("input")
         edit.add_argument("--key", required=True, help="Retry key, unique per actor")
+    for name, help_text in {
+        "reception-lookup": "Ask a desk for a guest; a retried ticket returns the first receipt",
+        "reception-receipt": "Enter an already-issued receipt from an offline desk",
+        "reception-reprint": "Reprint a receipt; no reading on the shift card changes",
+    }.items():
+        desk = commands.add_parser(name, help=help_text)
+        desk.add_argument("input")
     responses = commands.add_parser("feedback", help="Record feedback on a visible result")
     responses.add_argument("input")
     metrics = commands.add_parser("measurements", help="Read indicators for a released version")
@@ -36,6 +43,8 @@ def parser():
     changes.add_argument("--limit", type=int, default=25)
     events = commands.add_parser("audit", help="Read the mutation trail")
     events.add_argument("--after", type=int, default=0)
+    shift = commands.add_parser("shift", help="Read the reception shift card")
+    shift.add_argument("--shift", required=True)
     serve = commands.add_parser("serve", help="Start the standard-library HTTP service")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", default=8000, type=int)
